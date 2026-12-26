@@ -1,1 +1,54 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="#030303"/><circle cx="16" cy="16" r="6" fill="#e8d3a8"/><ellipse cx="16" cy="16" rx="13" ry="5" fill="none" stroke="#cfcfcf" stroke-width=".8" opacity=".6"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="44%" r="62%">
+      <stop offset="0%" stop-color="#1f1a12" />
+      <stop offset="68%" stop-color="#0b0a08" />
+      <stop offset="100%" stop-color="#030303" />
+    </radialGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#f2d69f" stop-opacity="0.34" />
+      <stop offset="60%" stop-color="#c9a76d" stop-opacity="0.1" />
+      <stop offset="100%" stop-color="#c9a76d" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="rim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f7e6c4" stop-opacity="0.65" />
+      <stop offset="50%" stop-color="#c9a76d" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#e4c99a" stop-opacity="0.55" />
+    </linearGradient>
+    <linearGradient id="starGold" x1="18%" y1="12%" x2="84%" y2="88%">
+      <stop offset="0%" stop-color="#fff8e7" />
+      <stop offset="45%" stop-color="#ebd19e" />
+      <stop offset="100%" stop-color="#b88c4a" />
+    </linearGradient>
+    <linearGradient id="subGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e4c99a" />
+      <stop offset="100%" stop-color="#8c6833" />
+    </linearGradient>
+  </defs>
+
+  <!-- Obsidian squircle badge -->
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#bg)" stroke="url(#rim)" stroke-width="1.75" />
+
+  <!-- Soft celestial aura -->
+  <circle cx="32" cy="32" r="22" fill="url(#glow)" />
+
+  <!-- Dasha / Zodiac orbit ring -->
+  <circle cx="32" cy="32" r="21.5" fill="none" stroke="url(#rim)" stroke-width="1.8" />
+
+  <!-- Secondary 4 diagonal Vedic rays -->
+  <path d="M41.5 22.5 L34.6 32 L41.5 41.5 L32 34.6 L22.5 41.5 L29.4 32 L22.5 22.5 L32 29.4 Z" fill="url(#subGold)" opacity="0.88" />
+
+  <!-- Primary 4-point Nakshatra star -->
+  <path d="M32 10.5 C33.8 24.2 39.8 30.2 53.5 32 C39.8 33.8 33.8 39.8 32 53.5 C30.2 39.8 24.2 33.8 10.5 32 C24.2 30.2 30.2 24.2 32 10.5 Z" fill="url(#starGold)" />
+
+  <!-- Luminous center bindu -->
+  <circle cx="32" cy="32" r="3.4" fill="#fffaf0" />
+
+  <!-- Orbiting Navagraha jewel (top-right) -->
+  <circle cx="47.2" cy="16.8" r="4.2" fill="#090806" />
+  <circle cx="47.2" cy="16.8" r="2.8" fill="#fff3d6" />
+
+  <!-- Counter-orbit star spark (bottom-left) -->
+  <circle cx="16.8" cy="47.2" r="2.5" fill="#090806" />
+  <circle cx="16.8" cy="47.2" r="1.5" fill="#e4c99a" />
+</svg>

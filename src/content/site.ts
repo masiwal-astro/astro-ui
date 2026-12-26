@@ -171,7 +171,7 @@ export const CTA = {
   headline: ['Explore your Dasha.', 'Read your time.'],
   body: 'Ask your career, marriage, or life timing question. Sign in with your phone number to receive 10 complimentary consultation credits.',
   primary: 'Begin Consultation — First Reading Free',
-  secondary: 'Log in to your sanctuary',
+  secondary: 'Log in to your account',
   guarantee: 'No credit card required · Instant setup in 30 seconds · Three-tradition Shastric synthesis',
 };
 

@@ -1,4 +1,4 @@
-/** Birth details captured on the landing search, kept in this browser only. */
+/** Birth details captured on the landing search, kept in sessionStorage until signup/vault consumes them. */
 
 const KEY = 'dasha-astro.pending.v1';
 
@@ -8,6 +8,10 @@ export interface PendingBirth {
   unknownTime: boolean;
   place: string;
   question: string;
+  tzOffset?: string;
+  tzName?: string;
+  lat?: number | null;
+  lon?: number | null;
 }
 
 export function savePending(value: PendingBirth) {

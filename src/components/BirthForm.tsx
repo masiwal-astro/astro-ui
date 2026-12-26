@@ -1,5 +1,8 @@
 import { GENDERS, LANGUAGES, RELATIONSHIPS, type Gender, type LanguageCode, type Relationship } from '../content/site';
+import { formatDobInput, parseDob } from '../lib/dob';
 import type { ProfileDraft, Uncertainty } from '../services/types';
+import { PlaceAutocomplete } from './PlaceAutocomplete';
+import { TimeClockInput } from './TimeClockInput';
 
 export interface BirthDraft {
   name: string;
@@ -11,6 +14,10 @@ export interface BirthDraft {
   uncertaintyMinutes: Uncertainty;
   place: string;
   language: LanguageCode;
+  tzOffset?: string;
+  tzName?: string;
+  lat?: number | null;
+  lon?: number | null;
 }
 
 export function emptyDraft(partial?: Partial<BirthDraft>): BirthDraft {
@@ -24,34 +31,43 @@ export function emptyDraft(partial?: Partial<BirthDraft>): BirthDraft {
     uncertaintyMinutes: 15,
     place: '',
     language: 'en',
+    tzOffset: '+05:30',
+    tzName: undefined,
+    lat: null,
+    lon: null,
     ...partial,
   };
 }
 
 export function validateDraft(draft: BirthDraft) {
   const errors: Partial<Record<keyof BirthDraft, string>> = {};
-  const today = new Date().toISOString().slice(0, 10);
   if (draft.name.trim().length < 2) errors.name = 'Enter the name for this chart.';
   if (!draft.gender) errors.gender = 'Select a gender. It is used for karakas.';
-  if (!draft.date) errors.date = 'Enter the date of birth.';
-  else if (draft.date > today) errors.date = 'Date of birth cannot be in the future.';
-  if (!draft.timeUnknown && !draft.time) errors.time = 'Enter a time, or mark it as unknown.';
-  else if (!draft.timeUnknown && !/^([01]\d|2[0-3]):[0-5]\d$/.test(draft.time)) errors.time = 'Use 24-hour time as HH:MM, for example 06:15.';
+  const dobCheck = parseDob(draft.date);
+  if (!dobCheck.ok) errors.date = dobCheck.error;
+  if (!draft.timeUnknown && !draft.time) errors.time = 'Select a time of birth, or mark it as unknown.';
+  else if (!draft.timeUnknown && !/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/.test(draft.time)) errors.time = 'Select a valid time of birth.';
   if (draft.place.trim().length < 2) errors.place = 'Enter the birthplace (city).';
   return errors;
 }
 
 export function toProfileDraft(draft: BirthDraft): ProfileDraft {
+  const parsedDob = parseDob(draft.date);
   return {
     name: draft.name.trim(),
     relationship: draft.relationship,
     gender: draft.gender as Gender,
-    date: draft.date,
+    date: parsedDob.ok ? parsedDob.iso : draft.date,
+    dobInput: parsedDob.ok ? parsedDob.apiValue : draft.date.trim(),
     time: draft.timeUnknown ? null : draft.time,
     timeUnknown: draft.timeUnknown,
     uncertaintyMinutes: draft.timeUnknown ? draft.uncertaintyMinutes : null,
     place: draft.place.trim(),
     language: draft.language,
+    tzOffset: draft.tzOffset || '+05:30',
+    tzName: draft.tzName,
+    lat: draft.lat ?? null,
+    lon: draft.lon ?? null,
   };
 }
 
@@ -68,8 +84,8 @@ export function BirthForm({
   idPrefix: string;
   showRelationship?: boolean;
 }) {
-  const today = new Date().toISOString().slice(0, 10);
   const set = <K extends keyof BirthDraft>(key: K, value: BirthDraft[K]) => onChange({ ...draft, [key]: value });
+  const parsedDob = draft.date.trim() ? parseDob(draft.date) : null;
   return (
     <div className="form-grid">
       <label className="field" htmlFor={`${idPrefix}-name`}>
@@ -94,16 +110,34 @@ export function BirthForm({
         {errors.gender && <em role="alert">{errors.gender}</em>}
       </label>
       <label className="field" htmlFor={`${idPrefix}-date`}>
-        <span>Date of birth</span>
-        <input id={`${idPrefix}-date`} type="date" max={today} autoComplete="bday" value={draft.date} onChange={(event) => set('date', event.target.value)} aria-invalid={!!errors.date} />
+        <span>Date of birth <i>(DD/MM/YY)</i></span>
+        <input
+          id={`${idPrefix}-date`}
+          type="text"
+          inputMode="numeric"
+          placeholder="DD/MM/YY"
+          maxLength={10}
+          autoComplete="bday"
+          value={draft.date}
+          onChange={(event) => set('date', formatDobInput(event.target.value, draft.date))}
+          aria-invalid={!!errors.date}
+        />
+        {!errors.date && parsedDob?.ok && <span className="field-hint">{parsedDob.humanLabel}</span>}
         {errors.date && <em role="alert">{errors.date}</em>}
       </label>
-      <label className="field" htmlFor={`${idPrefix}-time`}>
-        <span>Time of birth</span>
-        <input id={`${idPrefix}-time`} type="text" inputMode="numeric" placeholder="HH:MM" autoComplete="off" value={draft.time} disabled={draft.timeUnknown} onChange={(event) => set('time', event.target.value)} aria-invalid={!!errors.time} />
-        <span className="check"><input type="checkbox" checked={draft.timeUnknown} onChange={(event) => set('timeUnknown', event.target.checked)} /> Not sure of exact birth time</span>
+      <div className="field">
+        <span id={`${idPrefix}-time-label`}>Time of birth <i>(HH : MM : SS)</i></span>
+        <TimeClockInput
+          id={`${idPrefix}-time`}
+          labelledBy={`${idPrefix}-time-label`}
+          value={draft.time}
+          disabled={draft.timeUnknown}
+          invalid={!!errors.time}
+          onChange={(next) => set('time', next)}
+        />
+        <label className="check"><input type="checkbox" checked={draft.timeUnknown} onChange={(event) => set('timeUnknown', event.target.checked)} /> Not sure of exact birth time</label>
         {errors.time && <em role="alert">{errors.time}</em>}
-      </label>
+      </div>
       {draft.timeUnknown && (
         <label className="field" htmlFor={`${idPrefix}-window`}>
           <span>Approximate uncertainty</span>
@@ -114,12 +148,30 @@ export function BirthForm({
           </select>
         </label>
       )}
-      <label className="field field--wide" htmlFor={`${idPrefix}-place`}>
-        <span>City / place of birth</span>
-        <input id={`${idPrefix}-place`} autoComplete="address-level2" placeholder="City, country" value={draft.place} onChange={(event) => set('place', event.target.value)} aria-invalid={!!errors.place} />
-        <i>Place lookup is not connected. Type the city.</i>
+      <div className="field field--wide">
+        <label htmlFor={`${idPrefix}-place`}><span>City / place of birth</span></label>
+        <PlaceAutocomplete
+          id={`${idPrefix}-place`}
+          value={draft.place}
+          date={parsedDob?.ok ? parsedDob.iso : draft.date}
+          time={draft.timeUnknown ? '12:00' : draft.time}
+          tzOffset={draft.tzOffset}
+          tzName={draft.tzName}
+          invalid={!!errors.place}
+          onChangeText={(text) => onChange({ ...draft, place: text, lat: null, lon: null })}
+          onSelectPlace={(selected) =>
+            onChange({
+              ...draft,
+              place: selected.name,
+              lat: selected.lat,
+              lon: selected.lon,
+              tzOffset: selected.tz_offset || draft.tzOffset || '+05:30',
+              tzName: selected.tz_name || selected.timezone,
+            })
+          }
+        />
         {errors.place && <em role="alert">{errors.place}</em>}
-      </label>
+      </div>
       <label className="field field--wide" htmlFor={`${idPrefix}-lang`}>
         <span>Preferred language</span>
         <select id={`${idPrefix}-lang`} value={draft.language} onChange={(event) => set('language', event.target.value as LanguageCode)}>

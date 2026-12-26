@@ -1,8 +1,8 @@
 # Dasha Astro
 
-A cinematic interface for [Dasha Astro](https://www.dashaastro.com). One particle field behind the landing page morphs with the scroll: a crisp sun, nine Navagrahas, an open palm, a north-Indian chart, a quiet starfield, then a sun-wheel. The sanctuary covers consultation chat, birth details, D1/D9/D10 charts, Vimshottari timing, Family Vault, birth-time rectification, credit packs, FAQ, and phone sign-in.
+A cinematic interface for [Dasha Astro](https://www.dashaastro.com) integrated end-to-end with the `astro-main` backend (`https://api-rkgz2ttojq-uc.a.run.app` + Firebase Auth `dasha-astro-5e819`).
 
-The visual system is near-black `#030303`, silver, and champagne gold, with Instrument Serif for headlines and Space Grotesk for UI.
+One particle field behind the landing page morphs with the scroll: a crisp sun, nine Navagrahas, an open palm, a north-Indian chart, a quiet starfield, then a sun-wheel. The sanctuary covers live 3-tradition consultation streaming, birth details with place autocomplete, live Swiss Ephemeris D1/D9/D10 charts, Vimshottari Mahadasha/Antardasha/Pratyantar timing, Family Vault synced to Firestore, Birth Time Rectification (BTR), credit ledger & daily check-in, and Firebase Phone OTP authentication.
 
 ## Run locally
 
@@ -11,37 +11,43 @@ npm install
 npm run dev
 ```
 
-The dev server binds to [http://127.0.0.1:4327](http://127.0.0.1:4327). `npm run build` typechecks and writes `dist/`. `npm run preview` serves that build on the same port.
+The dev server binds to [http://127.0.0.1:4327](http://127.0.0.1:4327) and proxies `/api/*` to `https://api-rkgz2ttojq-uc.a.run.app` (configurable via `VITE_API_PROXY_TARGET`). `npm run build` typechecks and writes `dist/`.
+
+## Environment variables (optional overrides)
+
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| `VITE_API_BASE_URL` | Override backend API origin | `''` on localhost (uses Vite `/api` proxy); `https://api-rkgz2ttojq-uc.a.run.app` in production |
+| `VITE_API_PROXY_TARGET` | Dev/preview Vite proxy target for `/api` | `https://api-rkgz2ttojq-uc.a.run.app` |
+| `VITE_FIREBASE_*` | Override Firebase Web SDK config keys | `dasha-astro-5e819` production config |
+| `VITE_FIREBASE_DISABLE_APP_VERIFICATION` | Set `true` locally when testing with Firebase Console whitelisted test phone numbers | `false` |
+
+## Deployment notes
+
+- `astro-main` already allows `https://dashaastro.com` and `https://www.dashaastro.com` in `_DEFAULT_CORS_ORIGINS`.
+- In Firebase Console for project `dasha-astro-5e819` → **Authentication → Settings → Authorized domains**, ensure `dashaastro.com` and `www.dashaastro.com` are listed so Firebase Phone Auth OTP works on the custom domain.
+- Deploy hosting from `astro-ui/`:
+  ```bash
+  npm run build
+  firebase deploy --only hosting
+  ```
 
 ## Routes
 
 | Path | Screen |
 | --- | --- |
-| `/` | Landing: particle Shani sun, eight orbiting Navagrahas, scroll descent, sample reading, reports, pricing, FAQ |
-| `/login` | Phone verification. Any 6-digit code is accepted. No SMS is sent. |
-| `/signup` | The same verification, then a birth profile. New accounts receive 10 credits that do not expire. |
-| `/app` | Sanctuary. `?panel=` is `consult`, `chart`, `dasha`, `vault`, `rectify`, `credits`, or `traditions`. |
+| `/` | Landing: 3D particle morph, live place lookup search, sample reading, tools, pricing, FAQ |
+| `/login` | Firebase Phone OTP sign-in (`/api/auth/verify-otp`) |
+| `/signup` | Firebase Phone OTP + birth profile onboarding (`/api/auth/signup`, 10 complimentary credits) |
+| `/app` | Sanctuary (`?panel=` `consult`, `chart`, `dasha`, `vault`, `rectify`, `credits`, or `traditions`) |
 
-Opening `/app` without an account shows the published fictional chart so the chart and dasha screens are visible. It is labeled example data.
+Opening `/app` while signed out displays the published fictional Aarav Verma sample chart as a guest preview.
 
-## What is real, and what is not
+## Service Architecture
 
-Copy, prices (₹99 / ₹249 / ₹499), the 10 complimentary credits, the seven languages, and the Aarav Verma sample are taken from the public site. That sample is a **fictional subject**. This app quotes it and marks it as example data.
+Screens communicate through `src/services/index.ts`:
 
-Nothing here calls the Swiss Ephemeris. A question that is not the published example gets an explicit notice, not a generated prediction. There are no testimonials and no invented statistics.
-
-## Wiring a real API
-
-Screens talk to three interfaces in `src/services/types.ts`:
-
-- `AuthService` — code request, verification, profile vault
-- `AstrologyService` — `chart`, `dasha`, `consult`, `rectify`
-- `LedgerService` — pack purchase and daily check-in
-
-`src/services/index.ts` binds the in-browser placeholders (`mockAuth.ts`, `mockAstrology.ts`, `mockLedger.ts`). Accounts live in `localStorage` under `dasha-astro.accounts.v1`. Replace those three exports with clients that implement the same interfaces; the screens do not need to change.
-
-Birth details typed on the landing search are kept in `sessionStorage` only until signup or the vault form consumes them.
-
-## Motion and fallbacks
-
-The landing scene uses Three.js, React Three Fiber, and GSAP ScrollTrigger, with Lenis for smooth scrolling. If WebGL is missing or the scene throws, an SVG sky is shown instead. `prefers-reduced-motion: reduce` cuts animation short and disables smooth scrolling. The sanctuary itself is DOM, so it does not depend on WebGL.
+- `src/services/firebase.ts` & `src/services/apiClient.ts` — Firebase Auth session, Phone OTP, and Bearer ID token injection
+- `src/services/apiAuth.ts` — `/api/auth/*`, `/api/profiles*`, `/api/sessions*`, `/api/user/credits`, `/api/home/streak`
+- `src/services/apiAstrology.ts` — `/api/search_place`, `/api/chart/planets` (+ exact Parashari D9/D10), `/api/dasha` (+ Pratyantar subdivision), `/api/analyze` (NDJSON streaming + cancel), `/api/rectify/*`
+- `src/services/apiLedger.ts` — `/api/home/checkin`, `/api/user/credits/recharge`, `/api/feedback`

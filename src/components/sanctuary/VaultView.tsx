@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BirthForm, emptyDraft, toProfileDraft, validateDraft, type BirthDraft } from '../BirthForm';
 import { ConfirmDialog, pushToast } from '../Feedback';
-import { ExampleMark, PlaceholderNote } from '../Marks';
+import { ExampleMark } from '../Marks';
+import { isoToDisplayDob } from '../../lib/dob';
 import { formatBirthLine } from '../../lib/formatBirth';
-import { auth, type Account, type BirthProfile, type ChatEntry } from '../../services';
+import { astrology, auth, type Account, type BirthProfile, type ChatEntry } from '../../services';
 import { clearPending, readPending, type PendingBirth } from '../../services/pending';
 import type { Relationship } from '../../content/site';
 
@@ -13,22 +14,30 @@ function draftFromProfile(profile: BirthProfile): BirthDraft {
     name: profile.name,
     relationship: profile.relationship,
     gender: profile.gender,
-    date: profile.date,
+    date: isoToDisplayDob(profile.date),
     time: profile.time ?? '',
     timeUnknown: profile.timeUnknown,
     uncertaintyMinutes: profile.uncertaintyMinutes ?? 15,
     place: profile.place,
     language: profile.language,
+    tzOffset: profile.tzOffset ?? '+05:30',
+    tzName: profile.tzName,
+    lat: profile.lat ?? null,
+    lon: profile.lon ?? null,
   });
 }
 
 function draftFromPending(pending: PendingBirth | null, relationship: Relationship): BirthDraft {
   return emptyDraft({
     relationship,
-    date: pending?.date ?? '',
+    date: isoToDisplayDob(pending?.date ?? ''),
     time: pending?.time ?? '',
     timeUnknown: pending?.unknownTime ?? false,
     place: pending?.place ?? '',
+    tzOffset: pending?.tzOffset ?? '+05:30',
+    tzName: pending?.tzName,
+    lat: pending?.lat ?? null,
+    lon: pending?.lon ?? null,
   });
 }
 
@@ -52,12 +61,16 @@ export function VaultView({
   const [editingId, setEditingId] = useState<string | null>(editing?.id ?? null);
   const [draft, setDraft] = useState<BirthDraft>(() => editing ? draftFromProfile(editing) : draftFromPending(readPending(), account ? defaultRelationship(account) : 'Self'));
   const [errors, setErrors] = useState<Partial<Record<keyof BirthDraft, string>>>({});
+  const [submitError, setSubmitError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [removing, setRemoving] = useState(false);
   const [pendingRemove, setPendingRemove] = useState<BirthProfile | null>(null);
 
   const beginAdd = () => {
     setEditingId(null);
     setDraft(emptyDraft({ relationship: account ? defaultRelationship(account) : 'Self' }));
     setErrors({});
+    setSubmitError('');
     setOpen(true);
   };
 
@@ -65,6 +78,7 @@ export function VaultView({
     setEditingId(item.id);
     setDraft(draftFromProfile(item));
     setErrors({});
+    setSubmitError('');
     setOpen(true);
   };
 
@@ -72,8 +86,8 @@ export function VaultView({
     return (
       <div className="stack">
         <div className="panel-head"><div><p className="label">Family Vault</p><h2>Saved profiles</h2></div></div>
-        <PlaceholderNote>The vault is stored on a placeholder account in this browser. Sign in to save charts for yourself, a spouse, children, parents, or a business partner.</PlaceholderNote>
-        <p>The preview is showing the published fictional chart{profile ? ` (${profile.name})` : ''} so the chart and dasha screens have something honest to display.</p>
+        <p>Sign in to save charts for yourself, your spouse, children, parents, or business partners — synced privately across devices.</p>
+        <p className="muted">Guest mode displays the published fictional chart{profile ? ` (${profile.name})` : ''}.</p>
         <Link className="btn btn--primary" to="/signup">Begin free — 10 credits</Link>
       </div>
     );
@@ -82,34 +96,58 @@ export function VaultView({
   const selfCount = account.profiles.filter((item) => item.relationship === 'Self' && item.id !== editingId).length;
   const anotherSelf = draft.relationship === 'Self' && selfCount > 0;
 
-  const save = () => {
+  const save = async () => {
     const nextErrors = validateDraft(draft);
     setErrors(nextErrors);
+    setSubmitError('');
     if (Object.keys(nextErrors).length) return;
     const next = toProfileDraft(draft);
-    if (editingId) {
-      auth.updateProfile(editingId, next);
-      pushToast(`Updated ${next.name}.`);
-    } else {
-      const created = auth.addProfile(next);
-      pushToast(`Now viewing ${created.name} (${created.relationship}).`);
+    setSaving(true);
+    try {
+      if (editingId) {
+        astrology.invalidateProfileCache(editingId);
+        await auth.updateProfile(editingId, next);
+        pushToast(`Updated ${next.name}.`);
+      } else {
+        const created = await auth.addProfile(next);
+        // Warm ephemeris caches in background
+        astrology.chart(created, 'D1').catch(() => {});
+        astrology.dasha(created).catch(() => {});
+        pushToast(`Now viewing ${created.name} (${created.relationship}).`);
+      }
+      clearPending();
+      setDraft(emptyDraft({ relationship: defaultRelationship(auth.getAccount() ?? account) }));
+      setEditingId(null);
+      setOpen(false);
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : 'Unable to save birth chart.');
+    } finally {
+      setSaving(false);
     }
-    clearPending();
-    setDraft(emptyDraft({ relationship: defaultRelationship(auth.getAccount() ?? account) }));
-    setEditingId(null);
-    setOpen(false);
   };
 
-  const removeNow = (item: BirthProfile) => {
+  const removeNow = async (item: BirthProfile) => {
     const wasActive = account.activeProfileId === item.id;
     const thread: ChatEntry[] = account.threads[item.id] ?? [];
-    auth.removeProfile(item.id);
-    setPendingRemove(null);
-    pushToast(`${item.name} removed.`, {
-      ms: 8000,
-      actionLabel: 'Undo',
-      onAction: () => auth.restoreProfile(item, thread, wasActive),
-    });
+    setRemoving(true);
+    try {
+      astrology.invalidateProfileCache(item.id);
+      await auth.removeProfile(item.id);
+      setPendingRemove(null);
+      pushToast(`${item.name} removed.`, {
+        ms: 8000,
+        actionLabel: 'Undo',
+        onAction: () => {
+          void auth.restoreProfile(item, thread, wasActive).catch(() => {
+            pushToast('Could not restore profile.');
+          });
+        },
+      });
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : 'Unable to remove chart.');
+    } finally {
+      setRemoving(false);
+    }
   };
 
   return (
@@ -119,49 +157,66 @@ export function VaultView({
           <p className="label">Family Vault</p>
           <h2>{account.profiles.length} saved {account.profiles.length === 1 ? 'chart' : 'charts'}</h2>
         </div>
-        <button type="button" className="btn btn--ghost" onClick={() => (open ? setOpen(false) : beginAdd())}>{open ? 'Close form' : 'Add family chart'}</button>
+        <button type="button" className="btn btn--ghost" onClick={() => (open ? setOpen(false) : beginAdd())}>
+          {open ? 'Close form' : 'Add family chart'}
+        </button>
       </div>
+
       <ul className="vault-list">
         {account.profiles.map((item) => (
           <li key={item.id} className={item.id === account.activeProfileId ? 'is-active' : undefined}>
             <div>
               <strong>{item.name}</strong>
               {item.example && <ExampleMark />}
+              {item.isRectified && <span className="mark">Rectified</span>}
               <p>{item.relationship}{item.example ? '' : ` · ${item.gender}`} · {formatBirthLine(item)}</p>
               {item.example && <p className="muted">Fictional subject. Charts use only the birth facts printed on dashaastro.com.</p>}
             </div>
             <div className="row-actions">
-              {item.id !== account.activeProfileId && <button type="button" className="btn btn--primary" onClick={() => auth.setActiveProfile(item.id)}>Use chart</button>}
-              <button type="button" className="btn btn--ghost" onClick={() => beginEdit(item)}>Edit details</button>
-              <button type="button" className="btn btn--text btn--quiet" onClick={() => setPendingRemove(item)}>Remove</button>
+              {item.id !== account.activeProfileId && (
+                <button type="button" className="btn btn--primary" onClick={() => auth.setActiveProfile(item.id)}>Use chart</button>
+              )}
+              {!item.example && (
+                <button type="button" className="btn btn--ghost" onClick={() => beginEdit(item)}>Edit details</button>
+              )}
+              <button type="button" className="btn btn--text btn--danger-quiet" onClick={() => setPendingRemove(item)}>Delete profile</button>
             </div>
           </li>
         ))}
       </ul>
-      {account.profiles.length === 0 && <p>No charts yet. Add the first birth details, or open the published example.</p>}
+
+      {account.profiles.length === 0 && <p>No charts yet. Add your first birth details, or open the published example.</p>}
       {!account.profiles.some((item) => item.example) && (
-        <button type="button" className="btn btn--ghost" onClick={() => { auth.addExampleProfile(); pushToast('Now viewing Aarav Verma (example).'); }}>Open published example chart</button>
+        <button type="button" className="btn btn--ghost" onClick={() => { auth.addExampleProfile(); pushToast('Now viewing Aarav Verma (example).'); }}>
+          Open published example chart
+        </button>
       )}
+
       {open && (
-        <form className="vault-form" onSubmit={(event) => { event.preventDefault(); save(); }} noValidate>
+        <form className="vault-form" onSubmit={(event) => { event.preventDefault(); void save(); }} noValidate>
           <h3>{editingId ? 'Edit details' : 'Birth details'}</h3>
           <BirthForm idPrefix="vault" draft={draft} errors={errors} onChange={(next) => { setDraft(next); setErrors({}); }} />
-          {anotherSelf && <p className="form-hint">Another chart marked as you.</p>}
+          {anotherSelf && <p className="form-hint">Another chart is already marked as Self.</p>}
+          {submitError && <p className="form-error" role="alert">{submitError}</p>}
           <div className="form-dock">
-            <button type="submit" className="btn btn--primary">Save chart</button>
-            <button type="button" className="btn btn--text" onClick={() => { setOpen(false); setEditingId(null); }}>Cancel</button>
+            <button type="submit" className="btn btn--primary" disabled={saving}>
+              {saving ? 'Saving chart…' : 'Save chart'}
+            </button>
+            <button type="button" className="btn btn--text" disabled={saving} onClick={() => { setOpen(false); setEditingId(null); }}>
+              Cancel
+            </button>
           </div>
-          <PlaceholderNote>Saved only in this browser. Nothing is uploaded.</PlaceholderNote>
         </form>
       )}
+
       {pendingRemove && (
         <ConfirmDialog
-          title={`Remove ${pendingRemove.name}?`}
+          title={`Delete ${pendingRemove.name}'s profile?`}
           danger
-          confirmLabel="Remove chart"
-          onCancel={() => setPendingRemove(null)}
-          onConfirm={() => removeNow(pendingRemove)}
-          body={`${account.profiles.length === 1 ? 'This is your only chart. Your sanctuary will be empty until you add another. ' : ''}This deletes this chart and its Consult questions (${(account.threads[pendingRemove.id] ?? []).filter((entry) => entry.role === 'user').length} saved). This cannot be undone from here.`}
+          confirmLabel={removing ? 'Deleting…' : 'Delete profile'}
+          onCancel={() => { if (!removing) setPendingRemove(null); }}
+          onConfirm={() => void removeNow(pendingRemove)}
+          body={`${account.profiles.length === 1 ? 'This is your only chart. Your dashboard will have no active chart until you add another. ' : ''}This deletes ${pendingRemove.name}'s birth profile from your Family Vault.`}
         />
       )}
     </div>

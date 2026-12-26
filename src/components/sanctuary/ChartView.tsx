@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { formatBirthLine } from '../../lib/formatBirth';
-import { ExampleMark, PlaceholderNote } from '../Marks';
-import { astrology, type BirthProfile, type Varga } from '../../services';
-import type { ChartHouse, ChartModel } from '../../services/types';
+import { ExampleMark } from '../Marks';
+import { astrology, type BirthProfile, type ChartModel, type Varga } from '../../services';
+import type { ChartHouse } from '../../services/types';
 
 const VARGA: { id: Varga; label: string }[] = [
   { id: 'D1', label: 'D1 · Rashi' },
@@ -62,9 +62,12 @@ function NorthChart({ model }: { model: ChartModel }) {
         const grahas = house?.grahas.map((graha) => graha.short).join(' ') ?? '';
         return (
           <g key={index}>
-            <polygon points={points.map(([px, py]) => `${px * 3},${py * 3}`).join(' ')} />
-            <text x={x} y={y - 4} textAnchor="middle" fontSize="11">{house?.sign ? (SIGN_MARK[house.sign] ?? String(index + 1)) : String(index + 1)}</text>
-            {grahas && <text className="north-graha" x={x} y={y + 12} textAnchor="middle" fontSize="10">{grahas}</text>}
+            <polygon
+              className={house?.lagna ? 'is-lagna-house' : undefined}
+              points={points.map(([px, py]) => `${px * 3},${py * 3}`).join(' ')}
+            />
+            <text className="north-sign" x={x} y={y - 4} textAnchor="middle" fontSize="11">{house?.sign ? (SIGN_MARK[house.sign] ?? String(index + 1)) : String(index + 1)}</text>
+            {grahas && <text className="north-graha" x={x} y={y + 12} textAnchor="middle" fontSize="10" fontWeight="600">{grahas}</text>}
           </g>
         );
       })}
@@ -104,7 +107,7 @@ function HouseTable({ houses, caption }: { houses: ChartHouse[]; caption: string
           <tr key={house.house}>
             <th scope="row">{house.house}{house.lagna ? ' · Lagna' : ''}</th>
             <td>{house.sign ?? '—'}</td>
-            <td>{house.grahas.length ? house.grahas.map((graha) => `${graha.name}${graha.detail ? ` ${graha.detail}` : ''}`).join(', ') : '—'}</td>
+            <td>{house.grahas.length ? house.grahas.map((graha) => `${graha.name}${graha.detail ? ` (${graha.detail})` : ''}`).join(', ') : '—'}</td>
           </tr>
         ))}
       </tbody>
@@ -115,10 +118,57 @@ function HouseTable({ houses, caption }: { houses: ChartHouse[]; caption: string
 export function ChartView({ profile, onEdit }: { profile: BirthProfile | null; onEdit?: () => void }) {
   const [varga, setVarga] = useState<Varga>('D1');
   const [style, setStyle] = useState<'north' | 'south'>('north');
+  const [model, setModel] = useState<ChartModel | null>(() => (profile ? astrology.getCachedChart(profile, varga) : null));
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [retryCount, setRetryCount] = useState(0);
+
+  const profileKey = profile
+    ? `${profile.id}|${profile.date}|${profile.time ?? ''}|${profile.rectifiedTime ?? ''}|${profile.place}|${profile.tzOffset ?? ''}`
+    : '';
+
+  useEffect(() => {
+    if (!profile) {
+      setModel(null);
+      setLoading(false);
+      setError('');
+      return;
+    }
+
+    const cached = astrology.getCachedChart(profile, varga);
+    if (cached && retryCount === 0) {
+      setModel(cached);
+      setLoading(false);
+      setError('');
+      return;
+    }
+
+    let cancelled = false;
+    setLoading(true);
+    setError('');
+
+    astrology
+      .chart(profile, varga, { force: retryCount > 0 })
+      .then((computed) => {
+        if (cancelled) return;
+        setModel(computed);
+        setLoading(false);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setError(err instanceof Error ? err.message : 'Unable to compute chart.');
+        setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [profileKey, varga, retryCount]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (!profile) {
-    return <PlaceholderNote>Add a birth chart in Family Vault to open D1, D9, and D10.</PlaceholderNote>;
+    return <p className="notice">Add a birth chart in Family Vault to open D1, D9, and D10.</p>;
   }
-  const model = astrology.chart(profile, varga);
+
   return (
     <div className="stack">
       <div className="panel-head">
@@ -129,28 +179,49 @@ export function ChartView({ profile, onEdit }: { profile: BirthProfile | null; o
         </div>
         <div className="row-actions">
           {onEdit && <button type="button" className="btn btn--ghost" onClick={onEdit}>Edit details</button>}
-          {model.example && <ExampleMark />}
+          {model?.example && <ExampleMark />}
         </div>
       </div>
+
       <div className="segmented" role="tablist" aria-label="Divisional chart">
         {VARGA.map((item) => (
           <button key={item.id} type="button" role="tab" aria-selected={varga === item.id} onClick={() => setVarga(item.id)}>{item.label}</button>
         ))}
       </div>
+
       <div className="segmented" role="group" aria-label="Chart style">
         <button type="button" aria-pressed={style === 'north'} onClick={() => setStyle('north')}>North (Diamond)</button>
         <button type="button" aria-pressed={style === 'south'} onClick={() => setStyle('south')}>South (Square)</button>
         <button type="button" onClick={() => window.print()}>Save PDF</button>
       </div>
-      <div className="chart-layout chart-print">
-        {style === 'north' ? <NorthChart model={model} /> : <SouthChart model={model} />}
-        <div>
-          {model.lagnaLabel && <p className="lagna-badge"><span className="label">Ascendant (Lagna)</span>{model.lagnaLabel}</p>}
-          {model.ayanamsha && <p className="muted">Ayanamsha {model.ayanamsha}</p>}
-          <HouseTable houses={model.houses} caption={model.example ? 'Houses and grahas printed in the example' : 'Houses — positions not computed'} />
+
+      {loading && !model && (
+        <p className="notice" role="status">Calculating Swiss Ephemeris sidereal longitudes for {profile.name}…</p>
+      )}
+
+      {error && (
+        <div className="notice" role="alert">
+          <p>{error}</p>
+          <button type="button" className="btn btn--ghost" onClick={() => setRetryCount((c) => c + 1)}>Retry calculation</button>
         </div>
-      </div>
-      <p className="notice">{model.notice}</p>
+      )}
+
+      {model && (
+        <>
+          <div className="chart-layout chart-print">
+            {style === 'north' ? <NorthChart model={model} /> : <SouthChart model={model} />}
+            <div>
+              {model.lagnaLabel && <p className="lagna-badge"><span className="label">Ascendant (Lagna)</span>{model.lagnaLabel}</p>}
+              {model.ayanamsha && <p className="muted">Ayanamsha: {model.ayanamsha}</p>}
+              <HouseTable
+                houses={model.houses}
+                caption={model.example ? 'Houses and grahas printed in the example' : `Swiss Ephemeris · ${model.varga} Planetary Positions`}
+              />
+            </div>
+          </div>
+          <p className="notice">{model.notice}</p>
+        </>
+      )}
     </div>
   );
 }
