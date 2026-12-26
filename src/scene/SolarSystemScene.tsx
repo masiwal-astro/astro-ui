@@ -34,6 +34,9 @@ const glowFragment = /* glsl */ `
 
     vec2 uv = (vUv - 0.5) * 2.0;
     uv.x *= uAspect;
+    if (uAspect < 1.0) {
+      uv /= max(0.58, pow(uAspect, 0.56));
+    }
     vec2 ptr = uPointer * 0.08;
     float m = clamp(uMorph, 0.0, 6.0);
     float pulse = 0.94 + 0.06 * sin(uTime * 0.9);
@@ -148,6 +151,16 @@ function SceneThemeSync({ theme }: { theme: ThemeName }) {
   return null;
 }
 
+function ResponsiveCamera() {
+  const { camera, size } = useThree();
+  useEffect(() => {
+    const aspect = size.width / Math.max(1, size.height);
+    camera.position.z = aspect < 1 ? 18 / Math.max(0.58, Math.pow(aspect, 0.56)) : 18;
+    camera.updateProjectionMatrix();
+  }, [camera, size.width, size.height]);
+  return null;
+}
+
 /** Fixed full-screen particle field that adapts seamlessly between obsidian dark and luminous sunlit light themes. */
 export default function SolarSystemScene({ onReady, paused }: Props) {
   const theme = useTheme();
@@ -170,6 +183,7 @@ export default function SolarSystemScene({ onReady, paused }: Props) {
       aria-hidden
     >
       <SceneThemeSync theme={theme} />
+      <ResponsiveCamera />
       <LightCelestialGlow light={isLight} />
       <MorphField light={isLight} />
     </Canvas>

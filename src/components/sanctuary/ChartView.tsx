@@ -97,21 +97,23 @@ function SouthChart({ model }: { model: ChartModel }) {
 
 function HouseTable({ houses, caption }: { houses: ChartHouse[]; caption: string }) {
   return (
-    <table className="chart-table">
-      <caption>{caption}</caption>
-      <thead>
-        <tr><th scope="col">House</th><th scope="col">Sign</th><th scope="col">Grahas</th></tr>
-      </thead>
-      <tbody>
-        {houses.map((house) => (
-          <tr key={house.house}>
-            <th scope="row">{house.house}{house.lagna ? ' · Lagna' : ''}</th>
-            <td>{house.sign ?? '—'}</td>
-            <td>{house.grahas.length ? house.grahas.map((graha) => `${graha.name}${graha.detail ? ` (${graha.detail})` : ''}`).join(', ') : '—'}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <div className="chart-table-wrap">
+      <table className="chart-table">
+        <caption>{caption}</caption>
+        <thead>
+          <tr><th scope="col">House</th><th scope="col">Sign</th><th scope="col">Grahas</th></tr>
+        </thead>
+        <tbody>
+          {houses.map((house) => (
+            <tr key={house.house}>
+              <th scope="row">{house.house}{house.lagna ? ' · Lagna' : ''}</th>
+              <td>{house.sign ?? '—'}</td>
+              <td>{house.grahas.length ? house.grahas.map((graha) => `${graha.name}${graha.detail ? ` (${graha.detail})` : ''}`).join(', ') : '—'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 

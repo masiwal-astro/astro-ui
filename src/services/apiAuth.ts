@@ -30,8 +30,42 @@ import type {
 } from './types';
 
 const ACTIVE_PROFILE_KEY = 'dasha-astro.activeProfileId';
+const SESSION_HINT_KEY = 'dasha-astro.sessionHint.v1';
 const PREFERRED_LANG_KEY = 'preferred_language';
 const REFERRAL_KEY = 'astro_referral_code';
+
+function readSessionHint(): { credits: number | null } | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(SESSION_HINT_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as { credits?: unknown };
+      const credits = typeof parsed?.credits === 'number' && Number.isFinite(parsed.credits)
+        ? Math.max(0, Math.floor(parsed.credits))
+        : null;
+      return { credits };
+    }
+    if (localStorage.getItem(ACTIVE_PROFILE_KEY)) {
+      return { credits: null };
+    }
+  } catch {
+    // ignore storage failure
+  }
+  return null;
+}
+
+function persistSessionHint(next: Account | null) {
+  if (typeof window === 'undefined') return;
+  try {
+    if (next) {
+      localStorage.setItem(SESSION_HINT_KEY, JSON.stringify({ credits: next.credits }));
+    } else {
+      localStorage.removeItem(SESSION_HINT_KEY);
+    }
+  } catch {
+    // ignore storage failure
+  }
+}
 
 interface BackendUser {
   id: string;
@@ -225,6 +259,7 @@ let snapshot: AuthStateSnapshot = {
   loading: true,
   needsSignup: false,
   pendingPhone: null,
+  sessionHint: readSessionHint(),
 };
 
 let confirmationResult: ConfirmationResult | null = null;
@@ -242,6 +277,7 @@ function setState(patch: Partial<AuthStateSnapshot>) {
 }
 
 function commitAccount(next: Account | null) {
+  persistSessionHint(next);
   if (next?.activeProfileId) {
     try {
       localStorage.setItem(ACTIVE_PROFILE_KEY, next.activeProfileId);
@@ -249,7 +285,12 @@ function commitAccount(next: Account | null) {
       // ignore storage failure
     }
   }
-  setState({ account: next, loading: false, needsSignup: false });
+  setState({
+    account: next,
+    loading: false,
+    needsSignup: false,
+    sessionHint: next ? { credits: next.credits } : null,
+  });
 }
 
 function requireAccount(): Account {
@@ -394,7 +435,8 @@ async function hydrateFromUser(user: BackendUser, token?: string): Promise<Accou
 
 async function hydrateFromFirebaseUser(fbUser: User | null): Promise<Account | null> {
   if (!fbUser) {
-    setState({ account: null, loading: false, needsSignup: false, pendingPhone: null });
+    persistSessionHint(null);
+    setState({ account: null, loading: false, needsSignup: false, pendingPhone: null, sessionHint: null });
     return null;
   }
 
@@ -414,19 +456,22 @@ async function hydrateFromFirebaseUser(fbUser: User | null): Promise<Account | n
     if (me.needs_signup) {
       const phone = parseE164(me.phone || fbUser.phoneNumber || '');
       verifiedPhoneInput = phone;
+      persistSessionHint(null);
       setState({
         account: null,
         loading: false,
         needsSignup: true,
         pendingPhone: phone,
+        sessionHint: null,
       });
       return null;
     }
 
-    setState({ account: null, loading: false, needsSignup: false });
+    persistSessionHint(null);
+    setState({ account: null, loading: false, needsSignup: false, sessionHint: null });
     return null;
   } catch {
-    setState({ account: null, loading: false });
+    setState({ account: null, loading: false, sessionHint: null });
     return null;
   }
 }
@@ -438,7 +483,8 @@ if (typeof window !== 'undefined') {
     // If verifyCode / completeSignup is already driving the flow, avoid double-hydrating mid-step
     if (hydrationInFlight) return;
     if (!fbUser) {
-      setState({ account: null, loading: false, needsSignup: false, pendingPhone: null });
+      persistSessionHint(null);
+      setState({ account: null, loading: false, needsSignup: false, pendingPhone: null, sessionHint: null });
       return;
     }
     // If we already have a hydrated account for this phone, keep it and silently finish loading
@@ -676,10 +722,11 @@ export const auth: AuthService = {
     await signOutFirebase();
     try {
       localStorage.removeItem(ACTIVE_PROFILE_KEY);
+      localStorage.removeItem(SESSION_HINT_KEY);
     } catch {
       // ignore
     }
-    setState({ account: null, loading: false, needsSignup: false, pendingPhone: null });
+    setState({ account: null, loading: false, needsSignup: false, pendingPhone: null, sessionHint: null });
   },
 
   getAccount() {
@@ -932,11 +979,12 @@ export const auth: AuthService = {
     }
     try {
       localStorage.removeItem(ACTIVE_PROFILE_KEY);
+      localStorage.removeItem(SESSION_HINT_KEY);
       localStorage.removeItem(PREFERRED_LANG_KEY);
     } catch {
       // ignore
     }
-    setState({ account: null, loading: false, needsSignup: false, pendingPhone: null });
+    setState({ account: null, loading: false, needsSignup: false, pendingPhone: null, sessionHint: null });
   },
 
   appendMessage(profileId, message) {

@@ -194,5 +194,5 @@ export function buildTargets(count: number): ParticleTargets {
 }
 
 export function particleCount() {
-  return window.innerWidth < 760 ? 15000 : 30000;
+  return window.innerWidth < 760 ? 9000 : 30000;
 }

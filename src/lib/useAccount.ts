@@ -6,6 +6,7 @@ const SERVER_SNAPSHOT: AuthStateSnapshot = {
   loading: false,
   needsSignup: false,
   pendingPhone: null,
+  sessionHint: null,
 };
 
 export function useAccount() {

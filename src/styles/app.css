@@ -3,9 +3,14 @@ section { scroll-margin-top: 84px; }
 button:disabled, .btn:disabled { opacity: .45; cursor: not-allowed; }
 
 .nav-end { justify-self: end; display: flex; align-items: center; gap: 14px; }
+.nav-auth-placeholder { display: inline-block; width: 168px; height: 36px; border-radius: 99px; background: var(--surface-2); border: 1px solid var(--line); opacity: .55; }
 .nav-textlink { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--silver); transition: color .25s; }
 .nav-textlink:hover { color: var(--ink); }
 .nav-links { gap: clamp(12px, 2vw, 28px); }
+.nav-links a.nav-signin--primary,
+.nav-signin--primary { background: var(--btn-primary-bg); color: var(--btn-primary-ink); border-color: transparent; font-weight: 500; }
+.nav-links a.nav-signin--primary:hover,
+.nav-signin--primary:hover { background: var(--btn-primary-hover); color: var(--btn-primary-ink); }
 .hero-points { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px; margin: 26px 0 0; padding: 0; max-width: 640px; }
 .hero-points li { color: var(--muted); font-size: 12px; letter-spacing: .04em; }
 .hero-points strong { color: var(--ink); font-weight: 500; margin-right: 6px; }
@@ -150,7 +155,7 @@ button:disabled, .btn:disabled { opacity: .45; cursor: not-allowed; }
 .sanctuary-title { letter-spacing: .22em; text-transform: uppercase; font-size: 11px; color: var(--muted); white-space: nowrap; }
 .preview-banner { margin: 0; padding-top: 8px; padding-bottom: 8px; color: var(--muted); font-size: 12px; letter-spacing: .04em; background: var(--bg-subtle); border-bottom: 1px solid var(--line); }
 .preview-banner a { color: var(--gold); text-decoration: underline; text-underline-offset: 3px; }
-.guest-pill, .profile-select select { border: 1px solid var(--line-2); border-radius: 99px; padding: 8px 14px; color: var(--silver); font-size: 13px; background: var(--surface); }
+.guest-pill, .profile-select select { border: 1px solid var(--line-2); border-radius: 99px; padding: 8px 14px; color: var(--silver); font-size: 13px; background: var(--surface); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sanctuary-top .nav-signin, .sanctuary-top .btn--text { flex: none; }
 
 /* ---------- dropdown menus & popups ---------- */
@@ -333,6 +338,7 @@ button:disabled, .btn:disabled { opacity: .45; cursor: not-allowed; }
 .south-center p { color: var(--ink); font-size: 12.5px; }
 
 .lagna-badge { display: grid; gap: 4px; margin-bottom: 10px; font-size: 15px; color: var(--ink); font-weight: 500; }
+.chart-table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .chart-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .chart-table caption { text-align: left; font-size: 11.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); padding-bottom: 10px; }
 .chart-table th, .chart-table td { border-bottom: 1px solid var(--line); text-align: left; padding: 9px 8px; vertical-align: top; }
@@ -616,45 +622,155 @@ html[data-theme='light'] .north-chart, html[data-theme='light'] .south-chart { b
   .form-grid, .milestone { grid-template-columns: 1fr; }
   .bubble--user { margin-left: 0; }
 }
+@media (max-width: 960px) {
+  /* Override desktop .nav-end / .nav-links rules declared at the top of app.css */
+  .nav > .nav-signin, .nav-end { display: none; }
+  .nav-links { gap: 16px; }
+}
 @media (max-width: 800px) {
   .faq-list { grid-template-columns: 1fr; }
 }
 @media (max-width: 760px) {
-  .credits-pill, .sanctuary-title { display: none; }
-  .sanctuary-top { padding: 10px 16px; gap: 8px; min-height: 56px; }
-  .sanctuary-top .nav-brand { font-size: 11px; letter-spacing: .28em; }
+  /* Landing editorial cards & sections */
+  .sample-sheet { padding: 18px; border-radius: 20px; gap: 14px; }
+  .sample-kicker { flex-direction: column; gap: 8px; font-size: 13px; line-height: 1.5; }
+  .sample-question { font-size: clamp(20px, 5.4vw, 28px); line-height: 1.32; }
+  .sample-window { flex-direction: column; gap: 4px; }
+  .sample-window strong { font-size: clamp(24px, 6.8vw, 34px); }
+  .sample-window span { font-size: 13.5px; }
+  .sample-tabs { gap: 6px; }
+  .sample-tabs button { padding: 7px 11px; font-size: 12.5px; }
+  .sample-tab-copy { font-size: 14.5px; line-height: 1.6; }
+  .sample-sheet > .btn { width: 100%; }
+  .price-card { padding: 22px 18px; border-radius: 20px; }
+  .price-amount { font-size: 52px; }
+  .price-amount span { font-size: 18px; }
+  .explainer { padding: 18px; border-radius: 18px; margin-top: 16px; }
+  .explainer h3 { font-size: 24px; }
+  .explainer p, .explainer li { font-size: 14px; }
+  .faq-item button { font-size: 16px; line-height: 1.4; padding: 16px 0; gap: 12px; }
+  .faq-item p { font-size: 14px; padding-bottom: 16px; }
+
+  /* Form controls — 16px prevents iOS Safari zoom on focus */
+  .field select, .field textarea, .composer textarea { font-size: 16px; }
+  .field select { height: 46px; min-height: 46px; max-height: 46px; line-height: 44px; }
+
+  /* Auth pages */
+  .auth-bar { padding: max(14px, env(safe-area-inset-top)) 16px 12px; background: var(--nav-bg); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
+  .auth-bar .nav-brand { font-size: 12px; letter-spacing: .3em; }
+  .auth-screen { padding: 80px 14px 32px; }
+  .auth-card { padding: 22px 18px; border-radius: 20px; gap: 6px; }
+  .auth-card h1 { font-size: clamp(30px, 8vw, 42px); line-height: 1.05; }
+  .auth-card p { font-size: 14.5px; line-height: 1.55; }
+  .auth-card .field input:not(.otp-cell), .auth-card .field select { min-height: 46px; height: 46px; max-height: 46px; padding: 0 14px; font-size: 16px; }
+  .auth-card .field select { line-height: 44px; }
+  .otp-group { gap: 7px; max-width: 100%; }
+  .auth-card .otp-group .otp-cell { height: 48px; min-height: 48px; font-size: 19px; border-radius: 12px; }
+
+  /* Sanctuary / Dashboard chrome (compact to maximize vertical reading area) */
+  .credits-pill, .sanctuary-title, .guest-pill { display: none; }
+  .sanctuary-top { padding: max(8px, env(safe-area-inset-top)) 14px 8px; gap: 8px; min-height: 52px; }
+  .sanctuary-top .nav-brand { font-size: 11px; letter-spacing: .24em; }
+  .sanctuary-top .theme-icon-btn { width: 34px; height: 34px; }
+  .sanctuary-top .nav-signin { padding: 7px 12px; font-size: 11px; letter-spacing: .1em; }
   .sanctuary-top-actions { gap: 6px; flex: 1; min-width: 0; }
-  .chart-menu { min-width: 0; max-width: 152px; }
-  .chart-menu-btn { max-width: 100%; padding: 7px 10px; font-size: 12px; gap: 5px; }
-  .account-menu-btn { padding: 7px 11px; font-size: 11px; letter-spacing: .1em; }
+  .chart-menu { min-width: 0; flex: 0 1 144px; max-width: 144px; }
+  .chart-menu-btn { max-width: 100%; padding: 6px 10px; font-size: 12px; gap: 4px; }
+  .account-menu-btn { padding: 7px 10px; font-size: 11px; letter-spacing: .1em; }
   .chart-menu-list { right: 0; left: auto; min-width: 220px; max-width: calc(100vw - 24px); }
   .account-panel { right: 0; left: auto; width: min(276px, calc(100vw - 24px)); min-width: 0; }
-  .sanctuary-ribbon { padding: 8px 16px; gap: 10px; }
-  .sanctuary-ribbon .btn { height: 36px; padding: 0 13px; font-size: 12px; flex: none; }
-  .dasha-ribbon div:first-child { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; }
-  .dasha-ribbon div:first-child span { margin-left: 0.45em; }
+  .preview-banner { padding: 6px 14px; font-size: 11.5px; line-height: 1.4; }
+  .sanctuary-ribbon { padding: 7px 14px; gap: 8px; }
+  .sanctuary-ribbon .btn { height: 32px; min-height: 32px; padding: 0 11px; font-size: 11.5px; white-space: nowrap; flex: none; }
+  .dasha-ribbon { overflow: hidden; min-width: 0; }
+  .dasha-ribbon div:first-child { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; overflow: hidden; font-size: 12px; white-space: nowrap; }
+  .dasha-ribbon div:first-child > strong { flex: none; }
+  .dasha-ribbon-ad { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dasha-ribbon-pd { display: none; }
   .sanctuary-ribbon .dasha-bar { display: none; }
-  .sanctuary-panel { padding: 16px; }
-  .sanctuary-rail { padding-left: 16px; }
-  .sanctuary-status { padding: 8px 16px; gap: 6px 14px; font-size: 11.5px; }
-  .dtree-group { margin-left: 12px; padding-left: 14px; }
-  .dtree-group > .dtree-item::before { left: -14px; width: 12px; }
-  .dtree-group > .dtree-item:last-child::after { left: -15px; }
+  .sanctuary-rail { padding: 8px 28px 8px 14px; gap: 4px; }
+  .sanctuary-rail button { padding: 7px 12px; font-size: 13px; border-radius: 10px; }
+  .sanctuary-panel { padding: 14px 14px 20px; }
+  .sanctuary-panel h2 { font-size: clamp(24px, 6.6vw, 34px); line-height: 1.08; }
+  .sanctuary-status { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; white-space: nowrap; padding: 6px 14px calc(6px + env(safe-area-inset-bottom)); min-height: 30px; gap: 12px; font-size: 11px; }
+  .sanctuary-status::-webkit-scrollbar { display: none; }
+
+  /* Sanctuary Consult */
+  .zero-title { font-size: 24px; }
+  .zero .chips { gap: 8px; }
+  .chip--block { width: 100%; padding: 11px 14px; border-radius: 14px; }
+  .bubble { padding: 14px; border-radius: 16px; }
+  .bubble h3 { font-size: 21px; }
+  .md-body { font-size: 14.5px; overflow-wrap: anywhere; }
+  .md-body table { display: block; overflow-x: auto; max-width: 100%; }
+  .composer { padding: 10px 12px; border-radius: 16px; gap: 8px; }
+  .composer textarea { min-height: 44px; }
+  .composer-bar { gap: 8px; padding-top: 6px; }
+  .composer-actions .icon-btn, .composer-actions .search-go { width: 38px; height: 38px; }
+
+  /* Sanctuary Charts */
+  .segmented { gap: 6px; }
+  .segmented button { padding: 7px 10px; font-size: 12px; }
+  .chart-layout { gap: 16px; }
+  .north-chart, .south-chart { max-width: min(320px, 100%); }
+  .south-chart { grid-template-rows: repeat(4, minmax(60px, 1fr)); }
+  .south-chart div { padding: 4px 5px; font-size: 10.5px; line-height: 1.2; word-break: break-word; }
+  .south-chart strong { font-size: 11px; }
+  .south-center p { font-size: 11px; }
+  .chart-table { font-size: 12.5px; }
+  .chart-table th, .chart-table td { padding: 8px 6px; }
+
+  /* Sanctuary Dasha Tree */
+  .dasha-active-card { padding: 14px 15px; border-radius: 16px; gap: 10px; }
+  .dasha-crumb-step strong { font-size: 20px; }
+  .dtree-toolbar { gap: 8px; }
+  .dtree-legend { font-size: 11.5px; gap: 6px 10px; }
+  .dtree-group { margin-left: 8px; padding-left: 12px; }
+  .dtree-group > .dtree-item::before { left: -12px; width: 10px; }
+  .dtree-group > .dtree-item:last-child::after { left: -13px; }
   .dtree-row { flex-wrap: wrap; align-items: flex-start; gap: 6px 8px; }
-  .dtree-dates { width: 100%; display: flex; justify-content: space-between; align-items: center; padding-left: 56px; text-align: left; }
-  .dtree-item--d2 > .dtree-row .dtree-dates { padding-left: 56px; }
-  .vault-list li { flex-direction: column; align-items: flex-start; }
-  .otp-group { gap: 7px; }
-  .auth-card .otp-group .otp-cell { height: 50px; min-height: 50px; font-size: 20px; border-radius: 12px; }
+  .dtree-item--d0 > .dtree-row { padding: 11px 12px; border-radius: 14px; }
+  .dtree-item--d1 > .dtree-row { padding: 9px 11px; border-radius: 12px; }
+  .dtree-item--d2 > .dtree-row { padding: 8px 10px; border-radius: 10px; }
+  .dtree-item--d0 > .dtree-row .dtree-lord { font-size: 21px; }
+  .dtree-note { font-size: 12.5px; }
+  .dtree-dates { width: 100%; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 10px; padding-left: 34px; text-align: left; }
+  .dtree-item--d2 > .dtree-row .dtree-dates { padding-left: 34px; }
+  .dtree-dates time { font-size: 12px; white-space: normal; }
+
+  /* Vault, Rectify, Credits, Traditions & Dialogs */
+  .vault-list li { flex-direction: column; align-items: flex-start; padding: 14px; border-radius: 16px; }
+  .vault-form { padding: 16px; border-radius: 16px; }
+  .btr-question-card, .btr-result-card { padding: 14px 15px; border-radius: 16px; }
+  .feedback-box { flex-direction: column; align-items: stretch; }
+  .feedback-box input { min-width: 0; width: 100%; font-size: 16px; }
+  .tradition-card { padding: 18px; border-radius: 18px; }
+  .tradition-card h3 { font-size: 22px; }
+  .confirm-dialog { padding: 20px; border-radius: 18px; }
+  .confirm-dialog h2 { font-size: 26px; }
+  .toast-region { left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); max-width: none; }
 }
 @media (max-width: 620px) {
+  .panel-head { flex-direction: column; align-items: flex-start; gap: 8px; }
   .dasha-crumb { flex-direction: column; align-items: flex-start; gap: 8px; }
   .dasha-crumb-sep { display: none; }
   .phone-row { grid-template-columns: 1fr; gap: 10px; }
-  .dial-badge { justify-self: start; height: 36px; padding: 0 12px; font-size: 13px; border-radius: 999px; }
+  .dial-badge { justify-self: start; height: 34px; padding: 0 12px; font-size: 13px; border-radius: 999px; }
   .phone-blocks { gap: 4px; }
   .auth-card .phone-blocks .otp-cell { height: 46px; min-height: 46px; font-size: 16px; border-radius: 10px; }
-  .auth-card .phone-blocks .otp-cell.is-split-end { margin-right: 7px; }
+  .auth-card .phone-blocks .otp-cell.is-split-end { margin-right: 6px; }
+}
+@media (max-width: 540px) {
+  .lang-select > span:not(.sr-only) { display: none; }
+  .lang-select select { max-width: 150px; }
+}
+@media (max-width: 400px) {
+  .phone-blocks { gap: 3px; }
+  .auth-card .phone-blocks .otp-cell { height: 42px; min-height: 42px; font-size: 15px; border-radius: 8px; }
+  .auth-card .phone-blocks .otp-cell.is-split-end { margin-right: 4px; }
+  .otp-group { gap: 5px; }
+  .auth-card .otp-group .otp-cell { height: 44px; min-height: 44px; font-size: 18px; }
+  .segmented button { padding: 6px 8px; font-size: 11.5px; }
 }
 @media print {
   .sanctuary-top, .sanctuary-rail-wrap, .sanctuary-status, .preview-banner, .segmented, .scene-layer, .nav { display: none !important; }

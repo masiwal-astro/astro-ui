@@ -128,11 +128,16 @@ export interface Account {
   placeholder?: boolean;
 }
 
+export interface SessionHint {
+  credits: number | null;
+}
+
 export interface AuthStateSnapshot {
   account: Account | null;
   loading: boolean;
   needsSignup: boolean;
   pendingPhone: PhoneInput | null;
+  sessionHint: SessionHint | null;
 }
 
 export interface AuthService {

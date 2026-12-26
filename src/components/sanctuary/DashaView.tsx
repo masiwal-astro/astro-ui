@@ -440,8 +440,8 @@ export function DashaRibbon({ profile }: { profile: BirthProfile | null }) {
       <div>
         <span className="dasha-dot" aria-hidden />
         <strong>{model?.available && model.tree ? `Dasha: ${model.tree.lord} MD` : 'Dasha: unavailable'}</strong>
-        {antar && <span>{antar.lord} AD{antar.start && antar.end ? ` · ${antar.start} – ${antar.end}` : ''}</span>}
-        {pratya && <span>{pratya.lord} PD{pratya.start && pratya.end ? ` · ${pratya.start} – ${pratya.end}` : ''}</span>}
+        {antar && <span className="dasha-ribbon-ad">{antar.lord} AD{antar.start && antar.end ? ` · ${antar.start} – ${antar.end}` : ''}</span>}
+        {pratya && <span className="dasha-ribbon-pd">{pratya.lord} PD{pratya.start && pratya.end ? ` · ${pratya.start} – ${pratya.end}` : ''}</span>}
       </div>
       {model?.available && (
         <div className="dasha-bar" role="img" aria-label={`Position inside ${antar?.lord ?? 'current'} antardasha`}>
