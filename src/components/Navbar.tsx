@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Menu, Moon, Sun, X } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import { NAV_LINKS } from '../content/site';
-import { toggleTheme, useTheme } from '../lib/theme';
 import { useAccount } from '../lib/useAccount';
+import { ThemeMenu, ThemeSegmented } from './ThemeMenu';
 
 export function Navbar() {
   const [open, setOpen] = useState(false);
   const account = useAccount();
-  const theme = useTheme();
   const toggleRef = useRef<HTMLButtonElement>(null);
   const close = useCallback(() => setOpen(false), []);
 
@@ -45,25 +44,12 @@ export function Navbar() {
             <Link className="nav-signin nav-signin--mobile" to="/login" onClick={close}>Sign In</Link>
           </>
         )}
-        <button
-          type="button"
-          className="nav-signin nav-signin--mobile theme-pill-mobile"
-          onClick={() => { toggleTheme(); close(); }}
-        >
-          {theme === 'light' ? <Moon size={14} strokeWidth={1.6} /> : <Sun size={14} strokeWidth={1.6} />}
-          <span>{theme === 'light' ? 'Dark theme' : 'Light theme'}</span>
-        </button>
+        <div className="nav-signin--mobile theme-mobile-switch">
+          <ThemeSegmented onSelect={close} />
+        </div>
       </nav>
       <div className="nav-end">
-        <button
-          type="button"
-          className="theme-icon-btn"
-          aria-label={theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}
-          title={theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}
-          onClick={() => toggleTheme()}
-        >
-          {theme === 'light' ? <Moon size={16} strokeWidth={1.6} /> : <Sun size={16} strokeWidth={1.6} />}
-        </button>
+        <ThemeMenu size={16} />
         {account ? (
           <Link className="nav-signin" to="/app">Open Dashboard ({account.credits})</Link>
         ) : (
@@ -75,14 +61,7 @@ export function Navbar() {
         )}
       </div>
       <div className="nav-mobile-actions">
-        <button
-          type="button"
-          className="theme-icon-btn"
-          aria-label={theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}
-          onClick={() => toggleTheme()}
-        >
-          {theme === 'light' ? <Moon size={16} strokeWidth={1.6} /> : <Sun size={16} strokeWidth={1.6} />}
-        </button>
+        <ThemeMenu size={16} />
         <button ref={toggleRef} className="nav-toggle" aria-expanded={open} aria-controls="nav-links" aria-label={open ? 'Close menu' : 'Open menu'} onClick={() => setOpen((value) => !value)}>
           {open ? <X size={18} strokeWidth={1.4} /> : <Menu size={18} strokeWidth={1.4} />}
         </button>

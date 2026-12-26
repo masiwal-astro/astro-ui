@@ -154,7 +154,24 @@ button:disabled, .btn:disabled { opacity: .45; cursor: not-allowed; }
 .sanctuary-top .nav-signin, .sanctuary-top .btn--text { flex: none; }
 
 /* ---------- dropdown menus & popups ---------- */
-.chart-menu, .account-menu { position: relative; }
+.chart-menu, .account-menu, .theme-menu { position: relative; }
+.theme-menu-list {
+  position: absolute; right: 0; top: calc(100% + 8px); z-index: 65;
+  min-width: 192px; margin: 0; padding: 6px; list-style: none; border-radius: 16px;
+  background: var(--surface-elevated); color: var(--ink);
+  border: 1px solid var(--line-2); box-shadow: var(--shadow-menu);
+  animation: panelIn .16s var(--ease);
+}
+.theme-menu-list button {
+  width: 100%; display: flex; align-items: center; gap: 9px;
+  text-align: left; color: var(--ink); padding: 9px 10px; border-radius: 10px; font-size: 13.5px;
+  transition: background .15s, color .15s;
+}
+.theme-menu-list button:hover { background: var(--surface-hover); color: var(--gold); }
+.theme-menu-list button[aria-checked='true'] { font-weight: 500; background: var(--gold-soft); color: var(--gold); }
+.theme-menu-icon { display: inline-grid; place-items: center; flex: none; color: inherit; }
+.theme-menu-label { flex: 1; white-space: nowrap; }
+.theme-mobile-switch { width: min(280px, 84vw); }
 .chart-menu-btn {
   display: inline-flex; align-items: center; gap: 8px;
   border: 1px solid var(--line-2); border-radius: 99px; padding: 8px 14px;
@@ -197,10 +214,11 @@ button:disabled, .btn:disabled { opacity: .45; cursor: not-allowed; }
   display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px;
   border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line);
 }
+.theme-switch--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .theme-switch button {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  height: 34px; border-radius: 9px; font-size: 13px; font-weight: 500;
-  color: var(--muted); transition: background .2s, color .2s, box-shadow .2s;
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  height: 34px; padding: 0 6px; border-radius: 9px; font-size: 12.5px; font-weight: 500;
+  color: var(--muted); transition: background .2s, color .2s, box-shadow .2s; white-space: nowrap;
 }
 .theme-switch button:hover:not([aria-pressed='true']) { color: var(--ink); }
 .theme-switch button[aria-pressed='true'] {

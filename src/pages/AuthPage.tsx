@@ -1,14 +1,13 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Moon, Sun } from 'lucide-react';
 import { WELCOME_CREDITS } from '../content/site';
 import { BirthForm, emptyDraft, toProfileDraft, validateDraft, type BirthDraft } from '../components/BirthForm';
 import { pushToast, ToastRegion } from '../components/Feedback';
 import { OtpInput, PhoneBlocksInput } from '../components/OtpInput';
 import { RectifyView } from '../components/sanctuary/RectifyView';
 import { StaticSky } from '../components/StaticSky';
+import { ThemeMenu } from '../components/ThemeMenu';
 import { isoToDisplayDob } from '../lib/dob';
-import { toggleTheme, useTheme } from '../lib/theme';
 import { useAuthState } from '../lib/useAccount';
 import { astrology, auth, formatDestination, validatePhone } from '../services';
 import { guestHasQuestion, readGuestThreads } from '../lib/guestThreads';
@@ -49,7 +48,6 @@ export function AuthPage({ intent }: { intent: 'login' | 'signup' }) {
   const dialCode = FIXED_DIAL_CODE;
   const nationalNumber = phoneSlots.join('');
   const code = otpSlots.join('');
-  const theme = useTheme();
 
   useEffect(() => {
     document.title = intent === 'login' ? 'Sign in — Dasha Astro' : 'Begin free — Dasha Astro';
@@ -188,15 +186,7 @@ export function AuthPage({ intent }: { intent: 'login' | 'signup' }) {
       <header className="auth-bar">
         <Link to="/" className="nav-brand">DASHA<span>·</span>ASTRO</Link>
         <div className="auth-bar-actions">
-          <button
-            type="button"
-            className="theme-icon-btn"
-            aria-label={theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}
-            title={theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}
-            onClick={() => toggleTheme()}
-          >
-            {theme === 'light' ? <Moon size={16} strokeWidth={1.6} /> : <Sun size={16} strokeWidth={1.6} />}
-          </button>
+          <ThemeMenu size={16} />
           <Link className="auth-bar-link" to={intent === 'login' ? '/signup' : '/login'}>
             {intent === 'login' ? 'Begin free' : 'Log in'}
           </Link>

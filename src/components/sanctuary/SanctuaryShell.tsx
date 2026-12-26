@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Check, ChevronDown, Moon, Sun } from 'lucide-react';
+import { Check, ChevronDown } from 'lucide-react';
 import { LANGUAGES, type LanguageCode } from '../../content/site';
 import { ConfirmDialog, pushToast, ToastRegion } from '../Feedback';
+import { ThemeMenu, ThemeSegmented } from '../ThemeMenu';
 import { useAuthState } from '../../lib/useAccount';
 import { readGuestThreads, writeGuestThreads } from '../../lib/guestThreads';
-import { applyTheme, toggleTheme, useTheme } from '../../lib/theme';
 import { useDismissable } from '../../lib/useDismissable';
 import { astrology, auth, EXAMPLE_PROFILE, formatDestination, type BirthProfile, type ChatEntry } from '../../services';
 import { readPending } from '../../services/pending';
@@ -51,7 +51,6 @@ export function SanctuaryShell() {
   const [chartOpen, setChartOpen] = useState(false);
   const [confirmDeleteAccount, setConfirmDeleteAccount] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
-  const theme = useTheme();
 
   const chartMenuRef = useRef<HTMLDivElement>(null);
   const chartTriggerRef = useRef<HTMLButtonElement>(null);
@@ -234,16 +233,7 @@ export function SanctuaryShell() {
                   </label>
                   <div className="account-theme-row">
                     <span className="label">Appearance</span>
-                    <div className="theme-switch" role="group" aria-label="Theme">
-                      <button type="button" aria-pressed={theme === 'dark'} onClick={() => applyTheme('dark')}>
-                        <Moon size={13} strokeWidth={1.7} aria-hidden />
-                        <span>Dark</span>
-                      </button>
-                      <button type="button" aria-pressed={theme === 'light'} onClick={() => applyTheme('light')}>
-                        <Sun size={13} strokeWidth={1.7} aria-hidden />
-                        <span>Light</span>
-                      </button>
-                    </div>
+                    <ThemeSegmented />
                   </div>
                   <div className="account-panel-divider" />
                   {account.referralCode && (
@@ -283,15 +273,7 @@ export function SanctuaryShell() {
             </div>
           ) : (
             <>
-              <button
-                type="button"
-                className="theme-icon-btn"
-                aria-label={theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}
-                title={theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}
-                onClick={() => toggleTheme()}
-              >
-                {theme === 'light' ? <Moon size={15} strokeWidth={1.6} /> : <Sun size={15} strokeWidth={1.6} />}
-              </button>
+              <ThemeMenu size={15} />
               <Link className="nav-signin" to="/login">Sign in</Link>
             </>
           )}
